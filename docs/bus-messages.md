@@ -38,7 +38,7 @@ The values of `percent` are fractions: `0.5` is 50 %.
 - With a `percent` of `0`, `mycroft.volume.increase` and `mycroft.volume.decrease` use a step of `0.15`.
 - `play_sound` must be a boolean. Another type gives an error, and the volume does not change.
 
-A decrease has no lower limit.
+A decrease has no lower limit ([issue 8](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux/issues/8)).
 When the step is larger than the volume, the plugin can send a level below 0 to `termux-volume`.
 
 ### Answer
@@ -61,7 +61,7 @@ It does this only when the session ID of the PHAL bus client is `default`.
 - The flag becomes `true` when the plugin sets level 0, and `false` when it sets another level.
 - A volume change on the device does not change the flag.
 - `mycroft.volume.unmute` does not change the volume when the flag is `false`.
-- `mycroft.volume.unmute` does not restore the level from before the mute. It sets stream level 2.
+- `mycroft.volume.unmute` does not restore the level from before the mute. It sets stream level 2 ([issue 7](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux/issues/7)).
 - When the device volume changes during the mute and the plugin reads it, unmute sets that level.
 - `mycroft.volume.mute.toggle` uses the flag to choose between mute and unmute.
 
