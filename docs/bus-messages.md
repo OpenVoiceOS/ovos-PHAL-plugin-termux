@@ -50,7 +50,8 @@ The answer `mycroft.volume.get.response` has two fields.
 | `percent` | The level of the stream divided by its maximum, `0` to `1`. |
 | `muted` | The mute flag of the plugin. |
 
-The plugin also sends this answer after each set, increase, decrease, mute, unmute and toggle.
+The plugin also sends this answer after a set, increase, decrease, mute, unmute or toggle.
+It does this only when the session ID of the PHAL bus client is `default`.
 
 ### Mute
 
@@ -102,7 +103,7 @@ See [issue 6](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux/issues/6).
 
 | Sent message | When |
 |---|---|
-| `mycroft.volume.get.response` | After a volume request or change. |
+| `mycroft.volume.get.response` | After a volume request. After a volume change, only when the session ID of the PHAL bus client is `default`. |
 | `mycroft.audio.play_sound` | Before a set, increase or decrease with `play_sound`. The data is the URI `snd/blop-mark-diangelo.wav`. |
 | `ovos.phal.camera.pong` | When the plugin loads, and after a ping. |
 | `ovos.phal.camera.get.response` | After a picture request without `path`. |
@@ -110,6 +111,11 @@ See [issue 6](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux/issues/6).
 ## HiveMind
 
 The session rule also applies on a HiveMind satellite.
+The [HiveMind voice satellite](https://github.com/JarbasHiveMind/HiveMind-voice-sat) loads PHAL plugins when `ovos-PHAL` is installed.
+Its bus client has its own session ID, not `default`.
+There, the plugin acts only on volume and camera messages that carry that session ID.
+It sends the volume answer for `mycroft.volume.get`, and it sends no answer after a volume change.
+
 A HiveMind server accepts from a client only the message types in the allow list of that client.
 To let a satellite send the volume answer to the server, run these commands on the server.
 The first command prints the node ID of each client.
