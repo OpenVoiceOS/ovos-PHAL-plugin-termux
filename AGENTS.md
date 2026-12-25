@@ -15,7 +15,7 @@ It controls the volume and the camera through the `termux-*` commands.
 
 ## Test and lint
 
-The repository has no workflow files and no tests, and it configures no linter.
+The repository has no tests, and it configures no linter. The workflow `.github/workflows/docs.yml` runs `docs/check_examples.py` on pushes and pull requests to `dev`.
 
 Check the documentation against the source:
 
