@@ -1,59 +1,95 @@
 # ovos-PHAL-plugin-termux
 
-A PHAL plugin that controls system volume, vibration, and the camera on Termux. It runs as part of the [Platform/Hardware Abstraction Layer](https://github.com/OpenVoiceOS/ovos-PHAL) in OpenVoiceOS.
+<!-- agent-hint
+covers: what the plugin does, install from a clone, configuration keys, one bus client example
+source: ovos_PHAL_plugin_termux/__init__.py, setup.py, requirements.txt
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-The plugin listens for OVOS bus messages and translates them into `termux-api` calls, so volume and camera commands work on an Android device running Termux.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) PHAL plugin controls the volume and the camera of an Android device that runs Termux.
+The [PHAL service](https://github.com/OpenVoiceOS/ovos-PHAL) loads it.
+The plugin receives bus messages and runs the commands `termux-volume` and `termux-camera-photo`.
 
-For voice control of volume, use the companion [ovos-skill-volume](https://github.com/OpenVoiceOS/ovos-skill-volume).
+The plugin also has settings for vibration, but the device does not vibrate ([issue 6](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux/issues/6)).
 
 ## Install
 
+The device needs Termux, the Termux:API app and the `termux-api` package ([Termux:API](https://wiki.termux.com/wiki/Termux:API)):
+
 ```bash
-pip install ovos-PHAL-plugin-termux
+pkg install termux-api
 ```
 
-## Usage
+The plugin is not on PyPI. Install it from a clone, in the environment that runs the PHAL service:
 
-OVOS loads this plugin as a PHAL entry point. It handles these bus messages:
-
-```python
-self.bus.on("mycroft.volume.get", self.handle_volume_request)
-self.bus.on("mycroft.volume.set", self.handle_volume_change)
-self.bus.on("mycroft.volume.mute", self.handle_mute_request)
-self.bus.on("mycroft.volume.unmute", self.handle_unmute_request)
+```bash
+git clone https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux
+uv pip install ./ovos-PHAL-plugin-termux ovos-PHAL
 ```
 
-It also handles camera messages (`ovos.phal.camera.ping`, `ovos.phal.camera.get`) and can vibrate the device on record start, record end, sleep, and error events.
+Then start the PHAL service with the `ovos_PHAL` command, or restart it.
+The package requires an `ovos-plugin-manager` version below 3.0.0.
 
-### Config
+## Configuration
+
+The plugin reads its section under `PHAL` in `mycroft.conf`.
+All keys are optional, and the service loads the plugin without a section.
 
 ```json
+{
   "PHAL": {
     "ovos-PHAL-plugin-termux": {
       "stream": "music",
-      "camera_id": 0,
-      "vibrate_on_record_start": false,
-      "vibrate_on_record_end": false,
-      "vibrate_on_sleep": false,
-      "vibrate_on_error": true
+      "camera_id": 0
     }
   }
+}
 ```
 
-## HiveMind support
+| Key | Default | Effect |
+|---|---|---|
+| `enabled` | `true` | With `false`, the PHAL service does not load the plugin. |
+| `stream` | `"music"` | The volume stream that the plugin controls. Use a stream name that `termux-volume` prints. |
+| `camera_id` | `0` | The camera for a picture request that has no `path`. |
+| `vibrate_on_record_start` | `false` | No vibration, see [issue 6](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux/issues/6). |
+| `vibrate_on_record_end` | `false` | No vibration, see issue 6. |
+| `vibrate_on_sleep` | `false` | No vibration, see issue 6. |
+| `vibrate_on_error` | `true` | No vibration, see issue 6. |
 
-This plugin works with OVOS and with [HiveMind](https://github.com/JarbasHiveMind) satellites.
+The plugin does not load when the `termux-volume` command is missing or the stream name is unknown.
+The PHAL service writes the error to its log.
 
-Allow `mycroft.volume.get.response` in your HiveMind setup, so your satellite can report volume:
+## Example
 
-```bash
-hivemind-core allow-msg "mycroft.volume.get.response"
+This client reads the volume and then sets it to 50 %.
+Run it on a device where the messagebus and the PHAL service run.
+
+```python
+from ovos_bus_client import Message, MessageBusClient
+
+bus = MessageBusClient()
+bus.run_in_thread()
+bus.connected_event.wait()
+
+reply = bus.wait_for_response(Message("mycroft.volume.get"),
+                              "mycroft.volume.get.response")
+if reply:
+    print(reply.data["percent"], reply.data["muted"])
+
+bus.emit(Message("mycroft.volume.set", {"percent": 0.5}))
+bus.close()
 ```
 
-## Related projects
+For voice control, use [ovos-skill-volume](https://github.com/OpenVoiceOS/ovos-skill-volume) for the volume and [ovos-skill-camera](https://github.com/OpenVoiceOS/ovos-skill-camera) for pictures.
 
-- [ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL) - the plugin host this plugin registers with
-- [ovos-skill-volume](https://github.com/OpenVoiceOS/ovos-skill-volume) - the skill that drives volume control through voice
+## Documentation
+
+| Page | What you get there |
+|---|---|
+| [Bus messages](docs/bus-messages.md) | Each message and its data, the volume and camera rules, HiveMind. |
+| [PHAL in the OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/phal/) | How the PHAL service loads and configures a plugin. |
 
 ## License
 
